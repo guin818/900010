@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>맞춤형 보카 학습 앱 (Lesson 10)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 25px 20px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .mode-container {
+            display: flex;
+            background-color: #eef2f7;
+            padding: 4px;
+            border-radius: 30px;
+            margin-bottom: 20px;
+        }
+        .mode-btn {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #7f8c8d;
+            cursor: pointer;
+            border-radius: 25px;
+            transition: all 0.2s;
+        }
+        .mode-btn.active {
+            background-color: #34495E;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        
+        .progress {
+            font-size: 15px;
+            font-weight: bold;
+            color: #888;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .question-box {
+            background-color: #eef2f7;
+            padding: 25px 15px;
+            border-radius: 12px;
+            min-height: 110px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 500;
+            color: #2c3e50;
+            line-height: 1.6;
+            word-break: keep-all;
+            white-space: pre-line;
+        }
+        .student-hint {
+            font-size: 16px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        .audio-btn {
+            background-color: #4A90E2;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            width: 80%;
+            box-shadow: 0 2px 6px rgba(74,144,226,0.3);
+            transition: transform 0.1s;
+        }
+        .audio-btn:active { transform: scale(0.98); }
+        .audio-btn:disabled {
+            background-color: #d2d7d9;
+            color: #95a5a6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .answer-box {
+            margin: 20px 0;
+            min-height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .answer-text {
+            font-size: 22px;
+            font-weight: bold;
+            color: #e74c3c;
+            display: none;
+            word-break: keep-all;
+            white-space: pre-line;
+        }
+        .btn {
+            border: none;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-show { 
+            background-color: #2ECC71; 
+            color: white; 
+            width: 100%; 
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(46,204,113,0.3);
+            min-height: 52px;
+            font-size: 17px;
+        }
+        
+        .score-buttons {
+            display: none;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 15px;
+        }
+        .btn-small {
+            font-size: 11px;
+            padding: 8px 2px;
+            min-height: 36px;
+            border-radius: 6px;
+            color: white;
+            white-space: nowrap;
+        }
+        .btn-both-ok { background-color: #2c3e50; }
+        .btn-eng-ok  { background-color: #2980b9; }
+        .btn-kor-ok  { background-color: #27ae60; }
+        .btn-both-no { background-color: #7f8c8d; }
+        .btn-kor-no  { background-color: #d35400; }
+        .btn-eng-no  { background-color: #c0392b; }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .btn-nav { 
+            background-color: #34495E; 
+            color: white; 
+            flex: 1; 
+            box-shadow: 0 2px 6px rgba(52,73,94,0.2);
+            min-height: 52px;
+            font-size: 17px;
+        }
+        .btn-nav:disabled { 
+            background-color: #d2d7d9; 
+            color: #95a5a6;
+            cursor: not-allowed; 
+            box-shadow: none;
+        }
+
+        .result-screen {
+            display: none;
+        }
+        .result-title {
+            font-size: 28px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .score-text {
+            font-size: 48px;
+            color: #2ecc71;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .percentage {
+            font-size: 20px;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        .btn-restart {
+            background-color: #9b59b6;
+            color: white;
+            width: 100%;
+            min-height: 52px;
+            font-size: 17px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="mode-container">
+        <button class="mode-btn active" id="modeStudent" onclick="changeMode('student')">학생용 모드</button>
+        <button class="mode-btn" id="modeParent" onclick="changeMode('parent')">부모용 모드</button>
+    </div>
+
+    <div id="quiz-area">
+        <div class="progress" id="progress">0 / 0</div>
+        <div class="question-box" id="question">문제를 불러오는 중입니다...</div>
+        <button class="audio-btn" id="audioBtn" onclick="speakQuestion()">🔊 듣기</button>
+        
+        <div class="answer-box">
+            <div class="answer-text" id="answer">정답 단어 : 뜻</div>
+        </div>
+
+        <button class="btn btn-show" id="showAnswerBtn" onclick="showAnswer()">정답 보기</button>
+        
+        <div class="score-buttons" id="scoreButtons">
+            <button class="btn btn-small btn-both-ok" onclick="recordScore('both_ok')">둘 다 맞음</button>
+            <button class="btn btn-small btn-eng-ok" onclick="recordScore('eng_ok')">영만 맞음</button>
+            <button class="btn btn-small btn-kor-ok" onclick="recordScore('kor_ok')">한만 맞음</button>
+            <button class="btn btn-small btn-both-no" onclick="recordScore('both_no')">둘 다 틀림</button>
+            <button class="btn btn-small btn-kor-no" onclick="recordScore('kor_no')">한만 틀림</button>
+            <button class="btn btn-small btn-eng-no" onclick="recordScore('eng_no')">영만 틀림</button>
+        </div>
+        
+        <div class="nav-buttons">
+            <button class="btn btn-nav" id="prevBtn" onclick="prevQuestion()">이전</button>
+            <button class="btn btn-nav" id="nextBtn" onclick="nextQuestion()">다음</button>
+        </div>
+    </div>
+
+    <div id="result-area" class="result-screen">
+        <div class="result-title">🎉 학습 완료!</div>
+        <div class="score-text" id="finalScore">0 / 0</div>
+        <div class="percentage" id="finalPercent">정답률: 0%</div>
+        <button class="btn btn-restart" onclick="restartQuiz()">다시 처음부터 하기</button>
+    </div>
+</div>
+
+<script>
+    // 이미지 3장 내용을 완벽하게 반영한 단어 데이터 셋
+    const originalWords = [
+        { word: "annual", mean: "해마다의, 연례의", desc: "happening once every year" },
+        { word: "suction", mean: "흡입", desc: "the force that pulls or draws an object or liquid into a vacuum" },
+        { word: "aggression", mean: "공격", desc: "an attack or war against a country started without good cause by another country" },
+        { word: "cautious", mean: "조심하는, 신중한", desc: "taking care to avoid danger or trouble; careful" },
+        { word: "naturalize", mean: "시민권을 주다, 귀화시키다", desc: "to make someone a citizen; give the rights of a citizen to someone" },
+        { word: "suburb", mean: "교외", desc: "an area or community located just outside a city or town" },
+        { word: "drizzle", mean: "이슬비", desc: "to rain in light drops" },
+        { word: "secondary", mean: "2차적인, 부수적인", desc: "not first in importance; less important" },
+        { word: "physical", mean: "육체적인, 신체적인", desc: "of the body" },
+        { word: "reverse", mean: "반대로 하다", desc: "to move or turn in the opposite direction" },
+        { word: "examination", mean: "검사, 시험", desc: "the act or result of close inspection or thorough evaluation" },
+        { word: "resist", mean: "저항하다", desc: "to fight against or oppose" },
+        { word: "reliable", mean: "믿을 수 있는", desc: "able to be trusted or depended on" },
+        { word: "urgent", mean: "긴급한", desc: "requiring immediate action" },
+        { word: "lookout", mean: "망보기, 감시", desc: "the act of keeping watch or searching" },
+        { word: "within", mean: "~안에, ~이내에", desc: "inside of" },
+        { word: "quantity", mean: "양, 수량", desc: "amount or number" },
+        { word: "upside down", mean: "거꾸로, 뒤집혀", desc: "with the part that is usually below on top" },
+        { word: "tablet", mean: "알약, 정제", desc: "a small, flat, round piece of medicine" },
+        { word: "waterproof", mean: "방수의", desc: "able to keep water out of something" }
+    ];
+
+    let currentWords = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+    let currentMode = 'student';
+    
+    let playedAudioTracks = []; 
+    let isMovingBackwards = false; 
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initQuiz() {
+        currentWords = shuffle([...originalWords]);
+        currentIndex = 0;
+        userAnswers = new Array(currentWords.length).fill(null);
+        playedAudioTracks = new Array(currentWords.length).fill(false);
+    }
+
+    function changeMode(mode) {
+        currentMode = mode;
+        document.getElementById('modeStudent').classList.toggle('active', mode === 'student');
+        document.getElementById('modeParent').classList.toggle('active', mode === 'parent');
+        updateQuiz();
+    }
+
+    function updateQuiz() {
+        const current = currentWords[currentIndex];
+        
+        document.getElementById('progress').innerText = `${currentIndex + 1} / ${currentWords.length}`;
+        
+        if (currentMode === 'student') {
+            document.getElementById('question').innerHTML = '<span class="student-hint">🎧 귀 기울여 소리를 듣고 맞혀보세요! (다음 이동 시 다시듣기 가능, 이전 이동 시 안들림)</span>';
+            
+            if (isMovingBackwards || playedAudioTracks[currentIndex]) {
+                document.getElementById('audioBtn').disabled = true;
+            } else {
+                document.getElementById('audioBtn').disabled = false;
+            }
+        } else {
+            document.getElementById('question').innerText = current.desc;
+            document.getElementById('audioBtn').disabled = false;
+        }
+        
+        document.getElementById('answer').innerText = `${current.word} :\n${current.mean}`;
+        
+        if (userAnswers[currentIndex] !== null) {
+            document.getElementById('answer').style.display = 'block';
+            document.getElementById('showAnswerBtn').style.display = 'none';
+            document.getElementById('scoreButtons').style.display = 'grid';
+            document.getElementById('audioBtn').disabled = true; 
+        } else {
+            document.getElementById('answer').style.display = 'none';
+            document.getElementById('showAnswerBtn').style.display = 'flex';
+            document.getElementById('scoreButtons').style.display = 'none';
+        }
+        
+        document.getElementById('prevBtn').disabled = currentIndex === 0;
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); 
+        }
+        
+        isMovingBackwards = false; 
+    }
+
+    function speakQuestion() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); 
+            
+            if (currentMode === 'student') {
+                document.getElementById('audioBtn').disabled = true;
+                playedAudioTracks[currentIndex] = true;
+            }
+
+            const textToSpeak = currentWords[currentIndex].desc;
+            const speech1 = new SpeechSynthesisUtterance(textToSpeak);
+            speech1.lang = 'en-US';
+            speech1.rate = 0.95;
+
+            const speech2 = new SpeechSynthesisUtterance(textToSpeak);
+            speech2.lang = 'en-US';
+            speech2.rate = 0.95;
+
+            speech1.onend = () => {
+                setTimeout(() => {
+                    window.speechSynthesis.speak(speech2);
+                }, 600);
+            };
+
+            window.speechSynthesis.speak(speech1);
+        }
+    }
+
+    function showAnswer() {
+        document.getElementById('answer').style.display = 'block';
+        document.getElementById('showAnswerBtn').style.display = 'none';
+        document.getElementById('scoreButtons').style.display = 'grid';
+        document.getElementById('audioBtn').disabled = true; 
+    }
+
+    function recordScore(type) {
+        userAnswers[currentIndex] = type;
+        
+        if (currentIndex < currentWords.length - 1) {
+            currentIndex++;
+            updateQuiz();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function showFinalResult() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        
+        const correctCount = userAnswers.filter(type => type === 'both_ok' || type === 'eng_ok' || type === 'kor_ok').length;
+        
+        document.getElementById('finalScore').innerText = `${correctCount} / ${currentWords.length}`;
+        const percent = Math.round((correctCount / currentWords.length) * 100);
+        document.getElementById('finalPercent').innerText = `정답률: ${percent}%`;
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            isMovingBackwards = true; 
+            updateQuiz();
+        }
+    }
+
+    function nextQuestion() {
+        if (currentIndex < currentWords.length - 1) {
+            currentIndex++;
+            isMovingBackwards = false; 
+            updateQuiz();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function restartQuiz() {
+        initQuiz();
+        document.getElementById('quiz-area').style.display = 'block';
+        document.getElementById('result-area').style.display = 'none';
+        updateQuiz();
+    }
+
+    window.onload = function() {
+        initQuiz();
+        updateQuiz();
+    };
+</script>
+
+</body>
+</html>
